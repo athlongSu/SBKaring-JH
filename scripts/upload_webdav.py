@@ -9,11 +9,8 @@ def upload(local_path: str, remote_path: str):
         "webdav_login": os.environ["WEBDAV_USERNAME"],
         "webdav_password": os.environ["WEBDAV_PASSWORD"],
     })
-
-    remote_dir = os.path.dirname(remote_path)
-    if remote_dir and not client.check(remote_dir):
-        client.mkdir(remote_dir)
-
+    # 不再调用 check / mkdir，直接上传。
+    # 前提：remote_path 的父目录已在坚果云网页端手动创建。
     client.upload_sync(remote_path=remote_path, local_path=local_path)
     print(f"Uploaded {local_path} -> {remote_path}")
 
