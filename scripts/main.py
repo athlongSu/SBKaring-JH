@@ -76,13 +76,32 @@ def clean_node(n: dict) -> dict:
     return {k: v for k, v in n.items() if k in keep and v is not None}
 
 
+from geo import resolve_servers, fetch_country_codes, country_code_to_flag
+
+
 def inject_template(nodes: list, template_path: Path, output_path: Path):
     template = template_path.read_text(encoding="utf-8")
+
+    # 1. 解析所有 server（域名 -> IP）
+    servers = [n.get("server") for n in nodes if n.get("server")]
+    server_to_ip = resolve_servers(servers)
+
+    # 2. 批量查询国家代码
+    ips = [ip for ip in server_to_ip.values() if ip]
+    ip_to_country = fetch_country_codes(ips)
 
     outbounds, tags = [], []
     for i, raw in enumerate(nodes):
         ob = clean_node(raw)
-        ob["tag"] = f"proxy-{i:02d}"
+        server = ob.get("server", "")
+
+        # 3. server -> IP -> 国家代码 -> 国旗
+        ip = server_to_ip.get(server)
+        country = ip_to_country.get(ip) if ip else None
+        flag = country_code_to_flag(country) if country else ""
+        prefix = f"{flag} " if flag else ""
+
+        ob["tag"] = f"{prefix}proxy-{i:02d}"
         outbounds.append(ob)
         tags.append(ob["tag"])
 
@@ -101,8 +120,6 @@ def inject_template(nodes: list, template_path: Path, output_path: Path):
     output_path.write_text(rendered, encoding="utf-8")
     print(f"config written: {output_path} ({len(outbounds)} nodes + urltest group)")
 
-    # 默认不把完整配置打印到公开 Actions 日志，避免节点凭证进入日志。
-    # 如确实需要日志输出，可设置 PRINT_CONFIG=1。
     if os.environ.get("PRINT_CONFIG") == "1":
         print(rendered)
 
