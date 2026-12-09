@@ -1,0 +1,2 @@
+requests>=2.31
+webdavclient3>=3.14
