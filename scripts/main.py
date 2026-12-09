@@ -15,8 +15,7 @@ SOURCES = [
     "https://raw.githubusercontent.com/awesome-vpn/awesome-vpn/master/sing-box.json",
     "https://radarhub.top/sing-box.json",
     "https://raw.githubusercontent.com/bzfq21/proxy-singbox/main/singbox-config.json",
-
-"https://raw.githubusercontent.com/siyuan211/tgsub/refs/heads/main/singbox.json",
+    "https://raw.githubusercontent.com/siyuan211/tgsub/refs/heads/main/singbox.json",
 ]
 
 MAX_NODES = 80
