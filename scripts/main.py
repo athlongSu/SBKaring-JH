@@ -18,7 +18,7 @@ SOURCES = [
     "https://raw.githubusercontent.com/siyuan211/tgsub/refs/heads/main/singbox.json",
 ]
 
-MAX_NODES = 80
+MAX_NODES = 90
 PREFERRED_PORTS = {443, 8443, 2096, 2087, 2083, 2053}
 TYPE_BONUS = {"vless": 30, "trojan": 25, "hysteria2": 20, "vmess": 15, "shadowsocks": 10}
 
