@@ -2,13 +2,17 @@ name: Aggregate Sing-box Nodes Daily
 
 on:
   schedule:
-    - cron: "0 13 * * *"
-      timezone: "Asia/Shanghai"
+    # UTC 05:00 = 北京时间 13:00
+    - cron: "0 5 * * *"
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
 
@@ -19,16 +23,33 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Run aggregator
+      - name: Generate sing-box config
+        run: python scripts/main.py
+
+      - name: Upload generated config as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: singbox-config
+          path: output/singbox.json
+
+      - name: Commit generated config to repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add output/singbox.json
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "chore: update sing-box config $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            git push
+          fi
+
+      - name: Upload config to Jianguoyun WebDAV
         env:
           WEBDAV_URL: ${{ secrets.WEBDAV_URL }}
           WEBDAV_USERNAME: ${{ secrets.WEBDAV_USERNAME }}
           WEBDAV_PASSWORD: ${{ secrets.WEBDAV_PASSWORD }}
           WEBDAV_REMOTE_DIR: ${{ secrets.WEBDAV_REMOTE_DIR }}
-        run: python scripts/main.py
-
-      - name: Upload config as artifact (fallback)
-        uses: actions/upload-artifact@v4
-        with:
-          name: singbox-config
-          path: singbox_config.json
+        run: |
+          REMOTE_DIR="${WEBDAV_REMOTE_DIR:-/singbox}"
+          python scripts/upload_webdav.py output/singbox.json "${REMOTE_DIR%/}/singbox.json"
