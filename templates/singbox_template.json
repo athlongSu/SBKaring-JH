@@ -8,15 +8,15 @@
       {
         "tag": "dns-cn",
         "type": "https",
-        "server": "223.5.5.5",
+        "server": "dns.alidns.com",
+        "domain_resolver": "dns-local",
         "detour": "direct"
       },
       {
         "tag": "dns-remote",
         "type": "https",
         "server": "1.1.1.1",
-        "detour": "proxy",
-        "domain_resolver": "dns-cn"
+        "detour": "proxy"
       },
       {
         "tag": "dns-local",
