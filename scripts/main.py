@@ -2,7 +2,6 @@ import json
 import os
 import hashlib
 import sys
-import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -24,7 +23,8 @@ def fetch_source(url: str) -> str | None:
     import requests
     try:
         r = requests.get(
-            url, timeout=30,
+            url,
+            timeout=30,
             headers={"User-Agent": "singbox-sub-aggregator/1.0"},
         )
         r.raise_for_status()
@@ -36,7 +36,10 @@ def fetch_source(url: str) -> str | None:
 
 def fingerprint(node: dict) -> str:
     credential = node.get("uuid") or node.get("password") or ""
-    key = f"{node.get('type')}|{node.get('server')}|{node.get('server_port')}|{credential}"
+    key = (
+        f"{node.get('type')}|{node.get('server')}|"
+        f"{node.get('server_port')}|{credential}"
+    )
     return hashlib.sha256(key.encode()).hexdigest()[:16]
 
 
@@ -52,7 +55,10 @@ def deduplicate(nodes: list) -> list:
 
 
 def score_node(n: dict) -> int:
-    port = int(n.get("server_port", 0))
+    try:
+        port = int(n.get("server_port", 0))
+    except Exception:
+        port = 0
     port_bonus = 100 if port in PREFERRED_PORTS else 0
     tls_enabled = bool((n.get("tls") or {}).get("enabled"))
     tls_bonus = 50 if tls_enabled else 0
@@ -61,7 +67,6 @@ def score_node(n: dict) -> int:
 
 
 def clean_node(n: dict) -> dict:
-    """去掉可能存在的旧式字段，保留 sing-box 核心字段。"""
     keep = {
         "type", "tag", "server", "server_port", "server_ports",
         "uuid", "password", "method", "security", "alter_id",
@@ -91,13 +96,20 @@ def inject_template(nodes: list, template_path: Path, output_path: Path):
         .replace("{{NODES}}", nodes_json)
         .replace("{{PROXY_TAGS}}", tags_json)
     )
+
+    output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(rendered, encoding="utf-8")
-    print(f"config written: {output_path}  ({len(outbounds)} nodes + urltest group)")
+    print(f"config written: {output_path} ({len(outbounds)} nodes + urltest group)")
+
+    # 默认不把完整配置打印到公开 Actions 日志，避免节点凭证进入日志。
+    # 如确实需要日志输出，可设置 PRINT_CONFIG=1。
+    if os.environ.get("PRINT_CONFIG") == "1":
+        print(rendered)
 
 
 def main():
     template_path = Path("templates/singbox_template.json")
-    output_path = Path("singbox_config.json")
+    output_path = Path("output/singbox.json")
 
     all_nodes = []
     for url in SOURCES:
@@ -124,12 +136,6 @@ def main():
     print(f"selected top {len(selected)} nodes")
 
     inject_template(selected, template_path, output_path)
-
-    remote_dir = os.environ.get("WEBDAV_REMOTE_DIR", "/singbox").rstrip("/")
-    remote_path = f"{remote_dir}/singbox_config.json"
-
-    from upload_webdav import upload
-    upload(str(output_path), remote_path)
 
 
 if __name__ == "__main__":
