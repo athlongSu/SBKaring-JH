@@ -1,0 +1,34 @@
+name: Aggregate Sing-box Nodes Daily
+
+on:
+  schedule:
+    - cron: "0 13 * * *"
+      timezone: "Asia/Shanghai"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run aggregator
+        env:
+          WEBDAV_URL: ${{ secrets.WEBDAV_URL }}
+          WEBDAV_USERNAME: ${{ secrets.WEBDAV_USERNAME }}
+          WEBDAV_PASSWORD: ${{ secrets.WEBDAV_PASSWORD }}
+          WEBDAV_REMOTE_DIR: ${{ secrets.WEBDAV_REMOTE_DIR }}
+        run: python scripts/main.py
+
+      - name: Upload config as artifact (fallback)
+        uses: actions/upload-artifact@v4
+        with:
+          name: singbox-config
+          path: singbox_config.json
