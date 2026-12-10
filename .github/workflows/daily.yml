@@ -2,8 +2,8 @@ name: Aggregate Sing-box Nodes Daily
 
 on:
   schedule:
-    # UTC 05:00 = 北京时间 13:00
-    - cron: "0 5 * * *"
+    # UTC 03:00 = 北京时间 11:00
+    - cron: "0 3 * * *"
   workflow_dispatch:
 
 permissions:
