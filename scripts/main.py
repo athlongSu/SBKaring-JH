@@ -12,6 +12,7 @@ SOURCES = [
     "https://raw.githubusercontent.com/snakem982/proxypool/main/source/sing-box-2.json",
     "https://raw.githubusercontent.com/LeilaoMi/AutoMergePublicNodes-Optimized/main/output/verified.json",
     "https://raw.githubusercontent.com/awesome-vpn/awesome-vpn/master/sing-box.json",
+    "https://raw.githubusercontent.com/hulibuld/free-nodes-daily/main/output/singbox.json",
     "https://radarhub.top/sing-box.json",
 ]
 
